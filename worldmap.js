@@ -15,8 +15,8 @@ export function worldsDir() {
     'LocalState', 'games', 'com.mojang', 'minecraftWorlds');
 }
 
-export function listWorlds() {
-  const base = worldsDir();
+// base の直下にある、保存データ（db フォルダ）を持つワールドを列挙する
+function scanWorlds(base, kind) {
   let entries;
   try {
     entries = fs.readdirSync(base, { withFileTypes: true });
@@ -28,13 +28,41 @@ export function listWorlds() {
     if (!e.isDirectory()) continue;
     const dir = path.join(base, e.name);
     if (!fs.existsSync(path.join(dir, 'db'))) continue;
-    let name = e.name;
-    try { name = fs.readFileSync(path.join(dir, 'levelname.txt'), 'utf8').trim() || e.name; } catch { /* ID のまま */ }
+    // 専用サーバーのワールドには levelname.txt が無いことがあるので、level.dat の名前も見る
+    let name = '';
+    try { name = fs.readFileSync(path.join(dir, 'levelname.txt'), 'utf8').trim(); } catch { /* 次の候補へ */ }
+    if (!name) name = readLevelInfo(dir).name || e.name;
     let modified = 0;
     try { modified = fs.statSync(path.join(dir, 'level.dat')).mtimeMs; } catch { /* 不明 */ }
-    worlds.push({ id: e.name, name, modified });
+    // クライアントの id は従来どおりフォルダ名（既存の背景プリセットと互換）。サーバーは接頭辞で区別する
+    const id = kind === 'server' ? `server:${e.name}` : e.name;
+    worlds.push({ id, name, modified, path: dir, kind });
   }
+  return worlds;
+}
+
+// クライアントのワールドと、serverDir（専用サーバーのフォルダ）の worlds\* をまとめて、新しい順に返す
+export function listWorlds({ serverDir } = {}) {
+  const worlds = scanWorlds(worldsDir(), 'client');
+  if (serverDir) worlds.push(...scanWorlds(path.join(serverDir, 'worlds'), 'server'));
   return worlds.sort((a, b) => b.modified - a.modified);
+}
+
+export function findWorld(id, opts) {
+  return listWorlds(opts).find(w => w.id === id) || null;
+}
+
+// 選ばれたフォルダから専用サーバーのフォルダ（worlds を含むフォルダ）を求める。見つからなければ null
+// サーバーのフォルダ・worlds フォルダ・ワールドのフォルダ、のどれを選んでもよい
+export function normalizeServerDir(p) {
+  if (!p) return null;
+  const dir = path.resolve(p);
+  const isDir = (d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } };
+  if (isDir(path.join(dir, 'worlds'))) return dir;
+  if (path.basename(dir).toLowerCase() === 'worlds' && isDir(dir)) return path.dirname(dir);
+  const parent = path.dirname(dir);
+  if (isDir(path.join(dir, 'db')) && path.basename(parent).toLowerCase() === 'worlds') return path.dirname(parent);
+  return null;
 }
 
 // level.dat は 8 バイトのヘッダ（版・長さ）の後にリトルエンディアン NBT が続く

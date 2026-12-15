@@ -28,6 +28,7 @@ Minecraft Education（教育版マインクラフト）用の教員向けコン�
   - マーカー：▲向き、★先生、縁の色で高さ（青＝先生より上／茶＝下）、点線＝別ディメンション、半透明＝30 秒以上動きなし。ホバーで名前・座標・最終更新を表示。
   - **背景**はプリセットとして保存・切替・削除でき、不透明度を変えられる。
     - **ワールドから生成**：PC 上のワールドの LevelDB を直接読み、真上から見た地図（1 ブロック = 1px）を PNG で作る。位置合わせは自動。範囲は「自動（保存済みの地形すべて、1 辺最大 2048）」または 256 / 512 / 1024 / 2048、中心は先生の現在地かスポーン地点。同じワールドから再生成すると同じプリセットを置き換える。
+    - **専用サーバーのワールド**：ローカルで起動した専用サーバー（`bedrock_server_edu.exe`）のワールドは、ダイアログの「サーバーのフォルダ」で `bedrock_server_edu.exe` のあるフォルダ（`worlds` フォルダやワールドのフォルダでも可）を選ぶと、`[サーバー]` 付きで一覧に出る。設定は `settings.json` の `serverDir` に保存される。
     - **画像から追加**：任意の俯瞰画像を読み込み、画像上の 2 点にゲーム内座標を対応付ける（2 点キャリブレーション。回転・拡大も補正）。
     - **更新／自動更新**：「更新」で前回と同じ条件のまま作り直す。「地図を自動更新」が ON のときは、接続中に保存データ（`db` フォルダ）が変わっていれば自動で作り直す（60 秒以上の間隔。生成に時間がかかるワールドでは間隔を伸ばす）。
 
@@ -90,7 +91,7 @@ MEE ──WebSocket :8080──▶ main.js ──SSE /events──▶ public/ind
   - 設定：`GET/POST /api/settings`
   - 記録：`GET /api/export/chat.csv`、`GET /api/export/positions.csv`
   - 背景プリセット：`GET/POST /api/map_presets`、`GET /api/map_presets/:id/image`、`DELETE /api/map_presets/:id`、`POST /api/map_presets/select`
-  - ワールド地図：`GET /api/worlds`（ワールド一覧と先生の位置）、`POST /api/worldmap`（`{ worldId, size: 'auto' | 256 | 512 | 1024 | 2048, center: 'teacher' | 'spawn' }`）、`POST /api/worldmap/refresh`（選択中の背景を同じ条件で作り直す）
+  - ワールド地図：`GET /api/worlds`（ワールド一覧と先生の位置）、`POST /api/worldmap`（`{ worldId, size: 'auto' | 256 | 512 | 1024 | 2048, center: 'teacher' | 'spawn' }`）、`POST /api/worldmap/refresh`（選択中の背景を同じ条件で作り直す）、`POST /api/worlds/server-dir/pick`（専用サーバーのフォルダをダイアログで選ぶ）、`DELETE /api/worlds/server-dir`（その設定を解除）
 - **保存先**：Electron の userData 配下。背景プリセットは `map-presets/`（`presets.json` と画像ファイル）、設定は `settings.json`。どちらも一時ファイルに書いてから置き換える。
 - **安定性のための作り**
   - 想定外の例外は記録だけして動き続ける（`uncaughtException` / `unhandledRejection`、受信 1 通ごとの try/catch）。

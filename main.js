@@ -9,7 +9,7 @@ import fsSync from 'fs';
 import crypto from 'crypto';
 import { Worker } from 'worker_threads';
 import { fileURLToPath } from 'url';
-import { listWorlds, worldsDir, readLevelInfo, renderWorldMap, renderWorldMapAuto } from './worldmap.js';
+import { listWorlds, findWorld, normalizeServerDir, readLevelInfo, renderWorldMap, renderWorldMapAuto } from './worldmap.js';
 
 // 二重起動するとポート 3000/8080 が衝突するため、2 つ目は既存ウィンドウを前面に出して即終了する
 // （app.quit() は非同期で、この後のサーバー起動コードまで走ってしまうので process.exit を使う）
@@ -50,7 +50,9 @@ const DEFAULT_SETTINGS = {
   timerEndText: '終わりだよ',
   announcements: ['集合してください', 'あと5分です', '片付けを始めましょう', '先生の話を聞きましょう'],
   // 左の操作列で折りたたんでいるグループ
-  collapsed: {}
+  collapsed: {},
+  // 専用サーバー（bedrock_server_edu.exe）のフォルダ。その中の worlds\* も地図の対象にする。空なら使わない
+  serverDir: ''
 };
 
 function settingsFile() {
@@ -73,6 +75,9 @@ function sanitizeSettings(src) {
   }
   if (Array.isArray(src.announcements)) {
     out.announcements = src.announcements.map(s => cleanLine(s).slice(0, 40)).filter(Boolean).slice(0, 12);
+  }
+  if (typeof src.serverDir === 'string' && (src.serverDir === '' || path.isAbsolute(src.serverDir))) {
+    out.serverDir = src.serverDir.slice(0, 500);
   }
   if (src.collapsed && typeof src.collapsed === 'object') {
     out.collapsed = {};
@@ -953,12 +958,42 @@ httpApp.post('/api/map_presets/select', async (req, res) => {
 const WORLDMAP_SIZES = [256, 512, 1024, 2048];
 let worldMapBusy = false;
 
+// ワールドの一覧を作るときの条件（専用サーバーのフォルダが設定されていれば、それも含める）
+function worldOpts() {
+  return { serverDir: settings.serverDir || undefined };
+}
+
 httpApp.get('/api/worlds', (_req, res) => {
   const teacher = players.get(teacherName)?.pos;
   res.json({
-    worlds: listWorlds(),
+    worlds: listWorlds(worldOpts()),
+    serverDir: settings.serverDir || '',
     teacherPos: teacher && (teacher.dim == null || teacher.dim === 0) ? { x: teacher.x, z: teacher.z } : null
   });
+});
+
+// 専用サーバーのフォルダをダイアログで選ぶ（HTTP は 127.0.0.1 だけで待ち受けているので、操作しているのはこの PC の利用者）
+httpApp.post('/api/worlds/server-dir/pick', async (_req, res) => {
+  try {
+    const win = BrowserWindow.getAllWindows()[0];
+    const opts = { title: '専用サーバーのフォルダを選ぶ', properties: ['openDirectory'] };
+    const result = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    if (result.canceled || !result.filePaths?.length) return res.json({ canceled: true });
+    const dir = normalizeServerDir(result.filePaths[0]);
+    if (!dir) return res.status(400).json({ error: '選んだ場所に worlds フォルダが見つかりません（bedrock_server_edu.exe があるフォルダを選んでください）' });
+    settings.serverDir = dir;
+    await saveSettings();
+    res.json({ ok: true, serverDir: dir, worlds: listWorlds(worldOpts()) });
+  } catch (err) {
+    console.error('[worldmap] フォルダの選択に失敗しました', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+httpApp.delete('/api/worlds/server-dir', async (_req, res) => {
+  settings.serverDir = '';
+  await saveSettings();
+  res.json({ ok: true, serverDir: '', worlds: listWorlds(worldOpts()) });
 });
 
 // 重い処理なのでワーカースレッドで実行する。ワーカーを起動できない環境ではこのスレッドで実行する
@@ -1002,8 +1037,8 @@ class HttpError extends Error {
 }
 
 // db フォルダの「いま」の状態を表す文字列。前回の生成時と同じなら、作り直しても結果は変わらない
-async function dbStamp(worldId) {
-  const dir = path.join(worldsDir(), worldId, 'db');
+async function dbStamp(worldPath) {
+  const dir = path.join(worldPath, 'db');
   let latest = 0;
   let total = 0;
   for (const name of await fs.readdir(dir)) {
@@ -1020,17 +1055,17 @@ async function dbStamp(worldId) {
 // ワールドの保存データから背景地図を作り、プリセットとして保存する
 // size: 'auto' か WORLDMAP_SIZES のいずれか。select: 作った背景を選択中にするか
 async function generateWorldMap({ worldId, size, center, select = true }) {
-  const world = listWorlds().find(w => w.id === worldId);
-  if (!world) throw new HttpError(404, 'world not found');
+  const world = findWorld(worldId, worldOpts());
+  if (!world) throw new HttpError(404, 'ワールドが見つかりません（専用サーバーのワールドなら、サーバーのフォルダ設定を確認してください）');
   const auto = size === 'auto';
   if (!auto && !WORLDMAP_SIZES.includes(size)) throw new HttpError(400, 'invalid size');
   if (worldMapBusy) throw new HttpError(409, '別の地図を生成中です');
 
-  const worldPath = path.join(worldsDir(), world.id);
+  const worldPath = world.path;
   worldMapBusy = true;
   const t0 = Date.now();
   try {
-    const stamp = await dbStamp(world.id).catch(() => '');
+    const stamp = await dbStamp(worldPath).catch(() => '');
     const result = auto
       ? await runWorldMapRender('auto', { worldPath, center })
       : await runWorldMapRender('render', { worldPath, minX: Math.floor(center.x) - size / 2, minZ: Math.floor(center.z) - size / 2, size });
@@ -1083,7 +1118,9 @@ httpApp.post('/api/worldmap', async (req, res) => {
       if (!pos) throw new HttpError(400, '先生の現在地がまだ分かりません（/connect 後に少し動いてください）');
       center = { x: pos.x, z: pos.z };
     } else {
-      const info = readLevelInfo(path.join(worldsDir(), path.basename(worldId)));
+      const world = findWorld(worldId, worldOpts());
+      if (!world) throw new HttpError(404, 'ワールドが見つかりません（専用サーバーのワールドなら、サーバーのフォルダ設定を確認してください）');
+      const info = readLevelInfo(world.path);
       center = { x: info.spawnX, z: info.spawnZ };
     }
     res.json({ ok: true, ...(await generateWorldMap({ worldId, size, center })) });
@@ -1100,7 +1137,9 @@ async function regenerateSelectedMap({ onlyIfChanged = false } = {}) {
   const src = preset?.source;
   if (!src?.worldId) throw new HttpError(400, 'ワールドから生成した背景を選んでください');
   if (onlyIfChanged) {
-    const stamp = await dbStamp(src.worldId).catch(() => null);
+    const world = findWorld(src.worldId, worldOpts());
+    if (!world) return null;
+    const stamp = await dbStamp(world.path).catch(() => null);
     if (!stamp || stamp === src.dbStamp) return null;
   }
   const result = await generateWorldMap({
@@ -1194,7 +1233,7 @@ function inOverworld(pos) {
 // いま開いているワールド（最後に保存されたもの）の地図を作ってあれば、保存済みのチャンクは飛ばせる
 function knownSavedChunks() {
   const now = Date.now();
-  if (now - currentWorld.at > 60000) currentWorld = { id: listWorlds()[0]?.id ?? null, at: now };
+  if (now - currentWorld.at > 60000) currentWorld = { id: listWorlds(worldOpts())[0]?.id ?? null, at: now };
   return savedChunksWorldId && savedChunksWorldId === currentWorld.id ? savedChunks : null;
 }
 
