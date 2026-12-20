@@ -406,15 +406,15 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      height: 46px;
-      padding: 0 14px;
+      height: 36px;
+      padding: 0 12px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       transition: background 200ms ease;
     }
 
     .app-header h1 {
-      font-size: 17px;
+      font-size: 14px;
       margin: 0;
       font-weight: 700;
     }
@@ -422,7 +422,12 @@
     .pause-banner {
       display: none;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
+    }
+
+    /* 幅が狭いので、停止中はタイトルの代わりに「全員停止中」を出す */
+    body.paused .app-header h1 {
+      display: none;
     }
 
     body.paused .app-header {
@@ -441,8 +446,8 @@
     }
 
     .app-header .pill {
-      font-size: 13px;
-      padding: 4px 12px;
+      font-size: 12px;
+      padding: 3px 10px;
       font-weight: 600;
     }
 
@@ -453,50 +458,119 @@
       opacity: 0.7;
     }
 
-    /* ---------- 本体（3カラム） ---------- */
+    /* ---------- 本体：上から 地図（高さの1/3）→ 固定ボタン → タブ ----------
+       Minecraft の横に細長く並べる前提。ページ全体はスクロールさせず、タブの中身だけをスクロールさせる */
     .app {
       flex: 1;
       min-height: 0;
-      display: grid;
-      grid-template-columns: 200px minmax(0, 1fr) 320px;
-      gap: 10px;
-      padding: 10px;
+      display: flex;
+      flex-direction: column;
     }
 
-    @media (max-width: 1100px) {
-      body {
-        overflow: auto;
-      }
-
-      /* 狭い幅：ページ全体をスクロールさせ、1 行目（操作＋地図）は画面の高さぶん確保する。
-         以前は .app の高さが画面に固定され、行が 420px のまま伸びずに地図カードの文字が枠外へはみ出していた */
-      .app {
-        flex: none;
-        grid-template-columns: 180px minmax(0, 1fr);
-        grid-template-rows: max(420px, calc(100vh - 90px));
-        grid-auto-rows: auto;
-      }
-
-      .side-right {
-        grid-column: 1 / -1;
-      }
-    }
-
-    .card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: var(--surface);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    .lower {
+      position: relative;
+      flex: 1;
       min-height: 0;
     }
 
-    .card h2 {
-      font-size: 14px;
-      margin: 0 0 8px;
+    .lower-main {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-actions {
+      flex: none;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+    }
+
+    .main-actions button {
+      min-height: 44px;
       display: flex;
       align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .tabs {
+      flex: none;
+      display: flex;
+      padding: 0 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs button {
+      flex: 1 1 auto;
+      min-height: 41px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 3px 4px 0;
+      border: none;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      background: none;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .tabs button[aria-selected="true"] {
+      color: var(--accent);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+    }
+
+    button:focus-visible,
+    .tab-panel:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .tab-panel {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    .tab-panel h2 {
+      font-size: 13px;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: baseline;
       gap: 6px;
+    }
+
+    /* 幅 460px では2列。広げると列が増える */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .btn-grid {
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      }
+    }
+
+    .count[hidden] {
+      display: none;
     }
 
     .count {
@@ -508,30 +582,12 @@
       padding: 0 8px;
     }
 
-    /* ---------- 左：操作 ---------- */
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow: auto;
-    }
-
-    .controls h3 {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.05em;
-      margin: 10px 0 2px;
-    }
-
-    .controls h3:first-child {
-      margin-top: 0;
-    }
-
+    /* ---------- タブの中の操作ボタン ---------- */
     .controls button {
       width: 100%;
+      min-height: 44px;
       text-align: left;
-      padding: 8px 10px;
+      padding: 6px 10px;
       font-size: 14px;
       display: flex;
       align-items: center;
@@ -548,14 +604,13 @@
 
     .controls button .sub {
       margin-left: auto;
-      font-size: 11px;
+      font-size: 12px;
+      text-align: right;
       color: var(--muted);
     }
 
     #pauseToggle {
-      justify-content: center;
-      padding: 12px 10px;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
       background: var(--accent);
       border-color: var(--accent);
@@ -585,12 +640,12 @@
       color: var(--danger);
     }
 
-    /* ---------- 中央：マップ ---------- */
-    .map-card {
-      display: flex;
-      flex-direction: column;
-      /* 説明を開いて中身が増えても枠からはみ出さず、カード内でスクロールさせる */
-      overflow: auto;
+    /* ---------- 地図 ---------- */
+    .map-wrap {
+      position: relative;
+      flex: none;
+      height: max(200px, 33.333vh);
+      border-bottom: 1px solid var(--border);
     }
 
     /* キャンバスは .map-wrap いっぱいに絶対配置する（中身の高さに地図の大きさが引きずられないように） */
@@ -599,9 +654,6 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      box-sizing: border-box;
-      border: 1px solid var(--border);
-      border-radius: 8px;
       display: block;
       background: #fff;
       cursor: grab;
@@ -612,29 +664,104 @@
       cursor: grabbing;
     }
 
-    .map-footer {
-      flex: none;
+    .map-tools {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
       display: flex;
-      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .map-tools button {
+      height: 32px;
+      display: flex;
       align-items: center;
-      margin-top: 6px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-color: #aeb8c2;
+    }
+
+    .map-tools #mapSettingsToggle {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    #mapSettingsToggle[aria-expanded="true"],
+    #mapSettingsToggle[aria-expanded="true"]:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* 地図の設定：地図は隠さず、その下だけを覆う */
+    .map-settings {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      overflow-y: auto;
+      padding: 10px 14px 14px;
+      background: var(--surface);
+      border-top: 2px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .map-settings[hidden] {
+      display: none;
+    }
+
+    .map-settings>* {
+      flex: none;
+    }
+
+    .map-settings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .map-settings-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .map-settings button {
+      min-height: 36px;
+      font-size: 13px;
+    }
+
+    .map-settings .set-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .map-settings .set-row>span {
+      flex: none;
+      width: 64px;
+    }
+
+    .map-settings .set-row>select,
+    .map-settings .set-row>input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .map-settings select {
+      min-height: 34px;
+    }
+
+    .map-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
       font-size: 12px;
       color: var(--muted);
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .map-footer button {
-      font-size: 12px;
-      padding: 2px 8px;
-    }
-
-    .map-footer .map-bg-summary {
-      margin-left: auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     #mapHelpToggle[aria-expanded="true"] {
@@ -645,8 +772,6 @@
 
     /* 地図の見かた（詳細説明）：初期は閉じておき、ボタンで開く */
     .map-help {
-      flex: none;
-      margin-top: 6px;
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -678,70 +803,24 @@
       margin-top: 6px;
     }
 
-    .map-toolbar {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-      font-size: 12px;
-      color: var(--muted);
+    /* ---------- 名簿・チャット ---------- */
+    #tabRoster {
+      padding: 0;
+      background: var(--surface);
     }
 
-    .map-toolbar h2 {
-      margin: 0 8px 0 0;
-      color: var(--text);
-    }
-
-    .map-toolbar label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .map-toolbar select,
-    .map-toolbar button {
-      font-size: 12px;
-      padding: 3px 8px;
-    }
-
-    .map-toolbar input[type="range"] {
-      width: 90px;
-    }
-
-    .map-wrap {
-      position: relative;
-      flex: 1;
-      min-height: 200px;
-    }
-
-    /* ---------- 右：名簿・チャット ---------- */
-    .side-right {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 0;
-    }
-
-    .roster-card {
-      flex: 0 1 auto;
-      max-height: 45%;
-      display: flex;
-      flex-direction: column;
-    }
-
-    #roster {
-      overflow: auto;
-      min-height: 0;
+    #roster>.muted,
+    #roster.muted:not(:has(.roster-row)) {
+      padding: 12px;
     }
 
     .roster-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 4px;
-      border-bottom: 1px solid #f0f2f5;
+      min-height: 52px;
+      padding: 6px 12px;
+      border-bottom: 1px solid #e8ecf0;
     }
 
     .roster-row:last-child {
@@ -766,7 +845,7 @@
     }
 
     .roster-row .meta {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
     }
 
@@ -778,14 +857,19 @@
     .roster-row button {
       flex: none;
       font-size: 12px;
-      padding: 3px 8px;
+      min-height: 32px;
+      padding: 3px 10px;
+    }
+
+    #tabChat>.controls {
+      flex: none;
     }
 
     .chat-card {
-      flex: 1;
+      flex: 1 0 160px;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      min-height: 160px;
     }
 
     #chatlog {
@@ -796,7 +880,8 @@
       word-break: break-word;
       font-size: 13px;
       line-height: 1.5;
-      background: #f7f9fb;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 6px;
       padding: 6px 8px;
     }
@@ -806,6 +891,11 @@
       display: flex;
       gap: 6px;
       margin-top: 8px;
+    }
+
+    .chat-input input,
+    .chat-input button {
+      min-height: 40px;
     }
 
     .chat-input input {
@@ -904,51 +994,31 @@
       font-size: 12px;
     }
 
-    /* ---------- 左：折りたためるグループ（タイマー・お知らせ・授業準備） ---------- */
-    .controls details.group {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .controls details.group>summary {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      list-style: none;
-      user-select: none;
-      padding: 2px 0;
-    }
-
-    .controls details.group>summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .controls details.group>summary::before {
-      content: "▾ ";
-    }
-
-    .controls details.group:not([open])>summary::before {
-      content: "▸ ";
-    }
-
-    .controls details.group>*:not(summary) {
-      margin-top: 4px;
-    }
-
     .controls .field {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--muted);
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin-top: 8px;
     }
 
     .controls .field input[type="number"] {
-      width: 64px;
-      padding: 4px 6px;
+      width: 72px;
+      height: 44px;
+      font-size: 16px;
+      padding: 4px 8px;
       border: 1px solid var(--border);
       border-radius: 6px;
     }
@@ -956,27 +1026,41 @@
     .controls .field select {
       flex: 1;
       min-width: 0;
-      font-size: 12px;
-      padding: 3px 4px;
+      min-height: 36px;
     }
 
     .controls label.check {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
+      font-size: 13px;
     }
 
     #announceList button {
       font-size: 13px;
-      padding: 6px 8px;
     }
 
-    .controls button.small {
+    /* 見出しの右に置く文字だけのボタン */
+    .tab-panel h2 button.textbtn {
+      width: auto;
+      min-height: 0;
+      margin-left: auto;
+      padding: 0;
+      border: none;
+      background: none;
       font-size: 12px;
-      padding: 4px 8px;
+      font-weight: 400;
+      color: var(--accent);
+    }
+
+    .tab-panel h2 button.textbtn:hover {
+      text-decoration: underline;
+    }
+
+    #prepAll {
+      margin: 8px 0 12px;
       justify-content: center;
-      color: var(--muted);
+      font-weight: 600;
     }
 
     .controls button .sub.on {
@@ -984,7 +1068,12 @@
       font-weight: 700;
     }
 
+    .timer-remain[hidden] {
+      display: none;
+    }
+
     .timer-remain {
+      margin-bottom: 8px;
       font-size: 22px;
       font-weight: 700;
       text-align: center;
@@ -1006,27 +1095,23 @@
       color: #c2185b;
     }
 
-    /* ---------- 地図：オプション行・メニュー ---------- */
+    /* ---------- 地図：設定の項目・メニュー ---------- */
     .map-options {
-      flex: none;
       display: flex;
-      align-items: center;
-      gap: 6px 14px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-      font-size: 12px;
-      color: var(--muted);
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
 
     .map-options label {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .map-options select {
-      font-size: 12px;
-      padding: 2px 4px;
+      margin-left: auto;
     }
 
     a.linkbtn {
@@ -1257,115 +1342,152 @@
   </header>
 
   <main class="app">
-    <nav class="card controls">
-      <h3>授業の進行</h3>
-      <button id="pauseToggle" title="生徒全員をその場で動けなくします（先生は除く）"><img class="ico" src="icons/pause.svg" alt="">全員停止</button>
-      <button id="gatherBtn" title="生徒全員を先生の位置へテレポートします"><img class="ico" src="icons/gather.svg" alt="">全員集合</button>
-      <h3>配布</h3>
-      <button id="cameraItemsBtn" title="全員にカメラとポートフォリオを配ります"><img class="ico" src="icons/camera.svg" alt="">カメラ</button>
-      <button id="reviewItemsBtn" title="全員に本と羽根ペンを配ります"><img class="ico" src="icons/review.svg" alt="">振り返り</button>
-      <button id="mayflyToggle" title="先生自身の飛行能力（mayfly）を切り替えます">飛行能力</button>
-      <h3>ワールド整備</h3>
-      <button id="killMobBtn" class="danger" title="先生の周囲50ブロックのモブを削除します（プレイヤー・落ちているアイテム・NPC・エージェント・カメラ・防具立て・絵画・乗り物は残ります）"><img class="ico" src="icons/mob-clear.svg" alt="">モブ削除<span class="sub">周囲50</span></button>
-      <button id="clearFluidsSelfBtn" class="danger" title="先生の周囲15ブロック（31×31×31）の水・マグマを消します"><img class="ico" src="icons/fluid-clear.svg" alt="">水・マグマ消去<span class="sub">周囲15</span></button>
-
-      <details class="group" data-group="timer" open>
-        <summary>タイマー</summary>
-        <div id="timerRemain" class="timer-remain" hidden></div>
-        <label class="field"><input id="timerMinutes" type="number" min="0.1" max="180" step="any" value="10"> 分</label>
-        <button id="timerToggle" title="残り時間を全員の画面に表示します"><img class="ico" src="icons/timer.svg" alt="">タイマー開始</button>
-        <label class="check" title="時間になったら、自動で全員停止にします"><input id="timerPauseAtEnd" type="checkbox">終了時に全員停止</label>
-        <label class="check" title="開始時に夕方にして時間の流れを止め、残り3分から日が暮れていきます"><input id="timerSunset" type="checkbox">夕暮れの演出</label>
-      </details>
-
-      <details class="group" data-group="announce" open>
-        <summary>お知らせ</summary>
-        <div id="announceList" style="display:flex;flex-direction:column;gap:4px"></div>
-        <button id="announceEdit" class="small" type="button" title="定型文と、タイマーの開始・終了時の表示を変更します">文言を編集</button>
-      </details>
-
-      <details class="group" data-group="prep">
-        <summary>授業準備</summary>
-        <button data-prep="day" title="昼にして、時間が進まないようにします">昼に固定<span class="sub"></span></button>
-        <button data-prep="clear" title="晴れにして、天気が変わらないようにします">晴れに固定<span class="sub"></span></button>
-        <button data-prep="nopvp" title="プレイヤー同士で攻撃できないようにします">攻撃し合えない<span class="sub"></span></button>
-        <button data-prep="notnt" title="TNT が爆発しないようにします">TNT 無効<span class="sub"></span></button>
-        <button data-prep="nomobs" title="モブが自然に湧かないようにします">モブが湧かない<span class="sub"></span></button>
-        <button data-prep="keepinv" title="倒れても持ち物を失わないようにします">持ち物を保持<span class="sub"></span></button>
-        <button id="prepAll" class="small" type="button" title="上の6項目をすべて ON にします"><img class="ico" src="icons/prep.svg" alt="">まとめて ON</button>
-        <label class="field" title="全員停止を解除したとき、生徒をどのゲームモードにするか">解除後
-          <select id="resumeGamemode">
-            <option value="creative">クリエイティブ</option>
-            <option value="survival">サバイバル</option>
-            <option value="adventure">アドベンチャー</option>
-            <option value="keep">変更しない</option>
-          </select>
-        </label>
-      </details>
-    </nav>
-
-    <section class="card map-card">
-      <div class="map-toolbar">
-        <h2>位置マップ</h2>
-        <label>背景 <select id="mapBgSelect"><option value="">なし（グリッドのみ）</option></select></label>
-        <label>不透明度 <input id="mapBgOpacity" type="range" min="0" max="100" value="100" disabled></label>
-        <button id="mapBgWorld">ワールドから生成</button>
-        <button id="mapBgAdd">画像から追加</button>
-        <button id="mapBgDelete" disabled>削除</button>
-        <button id="mapBgRefresh" disabled title="ワールドの保存データを読み直して、背景地図を作り直します">更新</button>
-      </div>
-      <div class="map-wrap">
-        <canvas id="map"></canvas>
-        <div id="mapTooltip" class="map-tooltip hide"></div>
-        <div id="mapMenu" class="map-menu hide"></div>
-      </div>
-      <div class="map-footer">
+    <section class="map-wrap" aria-label="位置マップ">
+      <canvas id="map"></canvas>
+      <div class="map-tools">
         <button id="mapReset" title="地図のズームと表示位置を元に戻します。参加者全員が画面に収まるように合わせ直し、その後は動きに合わせて自動で追いかけます（ドラッグやズームで自分で動かすと、追いかけは止まります）。背景地図や位置の記録は消えません。">表示リセット</button>
-        <button id="mapHelpToggle" type="button" aria-expanded="false" aria-controls="mapHelp" title="操作方法・記号の意味・背景地図の詳細を表示します">？ 地図の見かた ▾</button>
-        <span id="mapBgSummary" class="map-bg-summary" hidden></span>
+        <button id="mapSettingsToggle" type="button" aria-label="地図の設定" aria-expanded="false" aria-controls="mapSettings" title="地図の設定（背景・記録・警告・見かた）"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
       </div>
-      <div id="mapHelp" class="map-help" hidden>
-        <dl>
-          <dt>操作</dt>
-          <dd>ホイール：ズーム／ドラッグ：移動／生徒をクリック・地図を右クリック：移動メニュー</dd>
-          <dt>記号</dt>
-          <dd>▲ 向き／★ 先生</dd>
-          <dt>縁の色</dt>
-          <dd>青＝先生より上／茶＝先生より下／赤＝離れすぎ</dd>
-          <dt>その他</dt>
-          <dd>点線＝別ディメンション／薄い＝30秒以上動きなし</dd>
-        </dl>
-        <div id="mapBgInfo" hidden></div>
-      </div>
-      <div class="map-options">
-        <label title="プレイヤーの周りの地形をゲームに保存させ、歩いた場所が地図に出るようにします。チャンクの最上部に見えないブロックを一瞬置いて戻します（建築物には触れません）"><input id="optAutoRecord" type="checkbox">歩いた場所を地図に記録</label>
-        <label title="ワールドの保存データが変わったら、背景地図を自動で作り直します"><input id="optAutoRefresh" type="checkbox">地図を自動更新</label>
-        <label title="先生からこの距離以上離れた生徒を、名簿と地図で強調します">離れすぎの警告
-          <select id="optAlertDistance">
-            <option value="0">なし</option>
-            <option value="50">50 ブロック</option>
-            <option value="100">100 ブロック</option>
-            <option value="200">200 ブロック</option>
-          </select>
-        </label>
-        <span id="recordInfo"></span>
-        <a class="linkbtn" href="/api/export/positions.csv" download title="全員の位置を5秒ごとに記録したものを CSV で保存します">位置の記録を保存</a>
-      </div>
+      <div id="mapTooltip" class="map-tooltip hide"></div>
+      <div id="mapMenu" class="map-menu hide"></div>
     </section>
 
-    <div class="side-right">
-      <section class="card roster-card">
-        <h2>参加者 <span id="rosterCount" class="count">0</span><span id="alertCount" class="count alert" hidden></span></h2>
-        <div id="roster" class="muted">接続待ち…</div>
-      </section>
+    <div class="lower">
+      <div id="lowerMain" class="lower-main">
+        <div class="main-actions">
+          <button id="pauseToggle" title="生徒全員をその場で動けなくします（先生は除く）"><img class="ico" src="icons/pause.svg" alt="">全員停止</button>
+          <button id="gatherBtn" title="生徒全員を先生の位置へテレポートします"><img class="ico" src="icons/gather.svg" alt="">全員集合</button>
+        </div>
 
-      <section class="card chat-card">
-        <h2>チャット <a class="linkbtn" href="/api/export/chat.csv" download title="この起動中のチャットをすべて CSV で保存します">記録を保存</a></h2>
-        <div id="chatlog" class="muted">生徒の発言はここに表示されます。</div>
-        <div class="chat-input">
-          <input id="chatMsg" placeholder="全員にメッセージを送る">
-          <button id="chatSend" title="チャットに送ります">送信</button>
-          <button id="chatBig" title="全員の画面の中央に大きく表示します（チャットにも残ります）">大きく</button>
+        <div class="tabs" role="tablist" aria-label="パネルの切り替え">
+          <button id="tabBtnRoster" type="button" role="tab" data-tab="roster" aria-controls="tabRoster" aria-selected="true">参加者<span id="rosterCount" class="count">0</span><span id="alertCount" class="count alert" hidden></span></button>
+          <button id="tabBtnChat" type="button" role="tab" data-tab="chat" aria-controls="tabChat" aria-selected="false" tabindex="-1">チャット</button>
+          <button id="tabBtnControls" type="button" role="tab" data-tab="controls" aria-controls="tabControls" aria-selected="false" tabindex="-1">操作</button>
+          <button id="tabBtnPrep" type="button" role="tab" data-tab="prep" aria-controls="tabPrep" aria-selected="false" tabindex="-1">準備</button>
+        </div>
+
+        <div id="tabRoster" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnRoster">
+          <div id="roster" class="muted">接続待ち…</div>
+        </div>
+
+        <div id="tabChat" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnChat" hidden>
+          <section class="controls">
+            <h2>お知らせ <button id="announceEdit" class="textbtn" type="button" title="定型文と、タイマーの開始・終了時の表示を変更します">文言を編集</button></h2>
+            <div id="announceList" class="btn-grid"></div>
+          </section>
+          <section class="chat-card">
+            <h2>チャット <a class="linkbtn" href="/api/export/chat.csv" download title="この起動中のチャットをすべて CSV で保存します">記録を保存</a></h2>
+            <div id="chatlog" class="muted">生徒の発言はここに表示されます。</div>
+            <div class="chat-input">
+              <input id="chatMsg" placeholder="全員にメッセージを送る">
+              <button id="chatSend" title="チャットに送ります">送信</button>
+              <button id="chatBig" title="全員の画面の中央に大きく表示します（チャットにも残ります）">大きく</button>
+            </div>
+          </section>
+        </div>
+
+        <div id="tabControls" class="tab-panel controls" role="tabpanel" aria-labelledby="tabBtnControls" hidden>
+          <section>
+            <h2>タイマー</h2>
+            <div id="timerRemain" class="timer-remain" hidden></div>
+            <div class="timer-row">
+              <label class="field"><input id="timerMinutes" type="number" min="0.1" max="180" step="any" value="10"> 分</label>
+              <button id="timerToggle" title="残り時間を全員の画面に表示します"><img class="ico" src="icons/timer.svg" alt="">タイマー開始</button>
+            </div>
+            <div class="check-row">
+              <label class="check" title="時間になったら、自動で全員停止にします"><input id="timerPauseAtEnd" type="checkbox">終了時に全員停止</label>
+              <label class="check" title="開始時に夕方にして時間の流れを止め、残り3分から日が暮れていきます"><input id="timerSunset" type="checkbox">夕暮れの演出</label>
+            </div>
+          </section>
+          <section>
+            <h2>配布</h2>
+            <div class="btn-grid">
+              <button id="cameraItemsBtn" title="全員にカメラとポートフォリオを配ります"><img class="ico" src="icons/camera.svg" alt="">カメラ</button>
+              <button id="reviewItemsBtn" title="全員に本と羽根ペンを配ります"><img class="ico" src="icons/review.svg" alt="">振り返り</button>
+            </div>
+          </section>
+          <section>
+            <h2>先生の移動</h2>
+            <div class="btn-grid">
+              <button id="mayflyToggle" title="先生自身の飛行能力（mayfly）を切り替えます">飛行能力</button>
+            </div>
+          </section>
+          <section>
+            <h2>ワールド整備</h2>
+            <div class="btn-grid">
+              <button id="killMobBtn" class="danger" title="先生の周囲50ブロックのモブを削除します（プレイヤー・落ちているアイテム・NPC・エージェント・カメラ・防具立て・絵画・乗り物は残ります）"><img class="ico" src="icons/mob-clear.svg" alt="">モブ削除<span class="sub">周囲50</span></button>
+              <button id="clearFluidsSelfBtn" class="danger" title="先生の周囲15ブロック（31×31×31）の水・マグマを消します"><img class="ico" src="icons/fluid-clear.svg" alt="">水・マグマ消去<span class="sub">周囲15</span></button>
+            </div>
+          </section>
+        </div>
+
+        <div id="tabPrep" class="tab-panel controls" role="tabpanel" aria-labelledby="tabBtnPrep" hidden>
+          <section>
+            <h2>授業準備</h2>
+            <div class="btn-grid">
+              <button data-prep="day" title="昼にして、時間が進まないようにします">昼に固定<span class="sub"></span></button>
+              <button data-prep="clear" title="晴れにして、天気が変わらないようにします">晴れに固定<span class="sub"></span></button>
+              <button data-prep="nopvp" title="プレイヤー同士で攻撃できないようにします">攻撃し合えない<span class="sub"></span></button>
+              <button data-prep="notnt" title="TNT が爆発しないようにします">TNT 無効<span class="sub"></span></button>
+              <button data-prep="nomobs" title="モブが自然に湧かないようにします">モブが湧かない<span class="sub"></span></button>
+              <button data-prep="keepinv" title="倒れても持ち物を失わないようにします">持ち物を保持<span class="sub"></span></button>
+            </div>
+            <button id="prepAll" type="button" title="上の6項目をすべて ON にします"><img class="ico" src="icons/prep.svg" alt="">まとめて ON</button>
+            <label class="field" title="全員停止を解除したとき、生徒をどのゲームモードにするか">停止を解除した後のモード
+              <select id="resumeGamemode">
+                <option value="creative">クリエイティブ</option>
+                <option value="survival">サバイバル</option>
+                <option value="adventure">アドベンチャー</option>
+                <option value="keep">変更しない</option>
+              </select>
+            </label>
+          </section>
+        </div>
+      </div>
+
+      <section id="mapSettings" class="map-settings" aria-label="地図の設定" hidden>
+        <div class="map-settings-head">
+          <h2>地図の設定</h2>
+          <button id="mapSettingsClose" type="button">閉じる</button>
+        </div>
+        <label class="set-row"><span>背景</span><select id="mapBgSelect"><option value="">なし（グリッドのみ）</option></select></label>
+        <label class="set-row"><span>不透明度</span><input id="mapBgOpacity" type="range" min="0" max="100" value="100" disabled></label>
+        <div class="btn-grid">
+          <button id="mapBgWorld">ワールドから生成</button>
+          <button id="mapBgAdd">画像から追加</button>
+          <button id="mapBgRefresh" disabled title="ワールドの保存データを読み直して、背景地図を作り直します">更新</button>
+          <button id="mapBgDelete" disabled>削除</button>
+        </div>
+        <div class="map-options">
+          <label title="プレイヤーの周りの地形をゲームに保存させ、歩いた場所が地図に出るようにします。チャンクの最上部に見えないブロックを一瞬置いて戻します（建築物には触れません）"><input id="optAutoRecord" type="checkbox">歩いた場所を地図に記録</label>
+          <label title="ワールドの保存データが変わったら、背景地図を自動で作り直します"><input id="optAutoRefresh" type="checkbox">地図を自動更新</label>
+          <label title="先生からこの距離以上離れた生徒を、名簿と地図で強調します">離れすぎの警告
+            <select id="optAlertDistance">
+              <option value="0">なし</option>
+              <option value="50">50 ブロック</option>
+              <option value="100">100 ブロック</option>
+              <option value="200">200 ブロック</option>
+            </select>
+          </label>
+        </div>
+        <div class="map-info">
+          <span id="mapBgSummary" class="map-bg-summary" hidden></span>
+          <span id="recordInfo"></span>
+          <a class="linkbtn" href="/api/export/positions.csv" download title="全員の位置を5秒ごとに記録したものを CSV で保存します">位置の記録を保存</a>
+        </div>
+        <button id="mapHelpToggle" type="button" aria-expanded="false" aria-controls="mapHelp" title="操作方法・記号の意味・背景地図の詳細を表示します">？ 地図の見かた ▾</button>
+        <div id="mapHelp" class="map-help" hidden>
+          <dl>
+            <dt>操作</dt>
+            <dd>ホイール：ズーム／ドラッグ：移動／生徒をクリック・地図を右クリック：移動メニュー</dd>
+            <dt>記号</dt>
+            <dd>▲ 向き／★ 先生</dd>
+            <dt>縁の色</dt>
+            <dd>青＝先生より上／茶＝先生より下／赤＝離れすぎ</dd>
+            <dt>その他</dt>
+            <dd>点線＝別ディメンション／薄い＝30秒以上動きなし</dd>
+          </dl>
+          <div id="mapBgInfo" hidden></div>
         </div>
       </section>
     </div>
@@ -1599,12 +1721,15 @@
         const countEl = document.getElementById('rosterCount');
         if (countEl) countEl.textContent = String(state.roster.length);
         const now = Date.now();
+        const teacherPos = state.roster.find(p => p.name === state.teacher)?.pos || null;
         const list = state.roster.slice().sort((a, b) => {
           const at = a.name === state.teacher ? 0 : 1;
           const bt = b.name === state.teacher ? 0 : 1;
-          return at - bt || String(a.name).localeCompare(String(b.name), 'ja');
+          // 離れすぎの生徒は見落とさないよう、いちばん上に出す
+          const aa = at && alertReason(a.pos, teacherPos) ? 0 : 1;
+          const ba = bt && alertReason(b.pos, teacherPos) ? 0 : 1;
+          return aa - ba || at - bt || String(a.name).localeCompare(String(b.name), 'ja');
         });
-        const teacherPos = state.roster.find(p => p.name === state.teacher)?.pos || null;
         let alerts = 0;
         const rows = list.map(p => {
           const seen = Math.max(0, Math.round((now - p.lastSeen) / 1000));
@@ -1762,14 +1887,16 @@
         const spanX = Math.max(10, maxX - minX);
         const spanZ = Math.max(10, maxZ - minZ);
         const scaleX = (dims.w - AUTO_PAD * 2) / spanX;
-        const scaleZ = (dims.h - AUTO_PAD * 2) / spanZ;
+        // 右上に重ねたボタン（表示リセット・歯車）の下に生徒が隠れないよう、上側を余分に空ける
+        const toolsH = 36;
+        const scaleZ = (dims.h - AUTO_PAD * 2 - toolsH) / spanZ;
         const nextScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.min(scaleX, scaleZ)));
         const view = mapState.view;
         if (Number.isFinite(nextScale) && nextScale > 0) {
           view.targetScale = nextScale;
         }
         view.targetCenterX = (minX + maxX) / 2;
-        view.targetCenterZ = (minZ + maxZ) / 2;
+        view.targetCenterZ = (minZ + maxZ) / 2 - toolsH / 2 / (view.targetScale || 1);
         if (!view.initialized) {
           view.scale = view.targetScale;
           view.centerX = view.targetCenterX;
@@ -2179,7 +2306,11 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) requestRender(); });
       window.addEventListener('resize', requestRender);
       // カラム幅の変化（ウィンドウ幅以外の要因）にも追従する
-      if (window.ResizeObserver && mapCanvas) new ResizeObserver(() => requestRender()).observe(mapCanvas);
+      if (window.ResizeObserver && mapCanvas) new ResizeObserver(() => {
+        // 自動で追いかけている間は、地図の大きさが変わったら全員が収まるように合わせ直す
+        if (mapState.view.autoFit) autoFitView();
+        requestRender();
+      }).observe(mapCanvas);
 
       function renderMapFrame() {
         renderScheduled = false;
@@ -2531,7 +2662,7 @@
 
       // ワールドから生成した背景なら、何チャンク分の地形から作ったかを表示する
       function showBgInfo(preset) {
-        // 詳細文は「地図の見かた」パネル内、短いサマリはフッターに出す
+        // 詳細文は「地図の見かた」パネル内、短いサマリは設定の下のほうに出す
         const el = document.getElementById('mapBgInfo');
         const summary = document.getElementById('mapBgSummary');
         const src = preset?.source;
@@ -3097,8 +3228,6 @@
       const alertSelect = document.getElementById('optAlertDistance');
       const gamemodeSelect = document.getElementById('resumeGamemode');
       const timerMinutesInput = document.getElementById('timerMinutes');
-      const groupEls = Array.from(document.querySelectorAll('details.group[data-group]'));
-      let settingsApplied = false;
 
       function refreshSettingsUi() {
         const s = state.settings;
@@ -3120,14 +3249,6 @@
           timerMinutesInput.value = String(Math.round(Number(s.timerMinutes) * 100) / 100);
         }
         renderAnnouncements();
-        // 折りたたみは最初の1回だけ保存内容に合わせる（以後は操作した状態を優先）
-        if (!settingsApplied) {
-          settingsApplied = true;
-          groupEls.forEach(el => {
-            const collapsed = s.collapsed ? s.collapsed[el.dataset.group] : undefined;
-            if (collapsed !== undefined) el.open = !collapsed;
-          });
-        }
       }
 
       for (const [key, el] of Object.entries(settingChecks)) {
@@ -3142,13 +3263,6 @@
         requestRender();
       });
       if (gamemodeSelect) gamemodeSelect.addEventListener('change', () => saveSettings({ resumeGamemode: gamemodeSelect.value }));
-      groupEls.forEach(el => el.addEventListener('toggle', () => {
-        if (!settingsApplied) return;
-        const collapsed = { ...(state.settings.collapsed || {}) };
-        if (!!collapsed[el.dataset.group] === !el.open) return;
-        collapsed[el.dataset.group] = !el.open;
-        saveSettings({ collapsed });
-      }));
 
       /* ---------- 自動記録の進み具合・地図の更新 ---------- */
       function refreshRecordInfo() {
@@ -3249,7 +3363,60 @@
       document.addEventListener('pointerdown', ev => {
         if (mapMenu && !mapMenu.contains(ev.target) && ev.target !== mapCanvas) hideMapMenu();
       });
-      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') hideMapMenu(); });
+      document.addEventListener('keydown', ev => {
+        if (ev.key !== 'Escape') return;
+        // 手前に開いているものから1つずつ閉じる（ダイアログが出ている間は何もしない）
+        if (mapMenu && !mapMenu.classList.contains('hide')) hideMapMenu();
+        else if (!document.querySelector('.calib-overlay:not(.hide)')) setMapSettingsOpen(false);
+      });
+
+      /* ---------- 地図の設定（歯車） ---------- */
+      const mapSettings = document.getElementById('mapSettings');
+      const mapSettingsToggle = document.getElementById('mapSettingsToggle');
+      const mapSettingsClose = document.getElementById('mapSettingsClose');
+      const lowerMain = document.getElementById('lowerMain');
+
+      function setMapSettingsOpen(open) {
+        if (!mapSettings || !mapSettingsToggle || mapSettings.hidden === !open) return;
+        mapSettings.hidden = !open;
+        mapSettingsToggle.setAttribute('aria-expanded', String(open));
+        // 下に隠れたボタンへ Tab キーで移動しないようにする
+        if (lowerMain) lowerMain.inert = open;
+        (open ? mapSettingsClose : mapSettingsToggle)?.focus();
+      }
+      if (mapSettingsToggle) mapSettingsToggle.addEventListener('click', () => setMapSettingsOpen(mapSettings.hidden));
+      if (mapSettingsClose) mapSettingsClose.addEventListener('click', () => setMapSettingsOpen(false));
+
+      /* ---------- タブ ---------- */
+      const TAB_KEY = 'activeTab';
+      const tabButtons = Array.from(document.querySelectorAll('.tabs button[data-tab]'));
+
+      function selectTab(name) {
+        tabButtons.forEach(btn => {
+          const on = btn.dataset.tab === name;
+          btn.setAttribute('aria-selected', String(on));
+          btn.tabIndex = on ? 0 : -1;
+          const panel = document.getElementById(btn.getAttribute('aria-controls'));
+          if (panel) panel.hidden = !on;
+        });
+        // 隠れている間はスクロール位置を動かせないので、開いたときに最新の発言へ移す
+        if (name === 'chat' && chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+        try { localStorage.setItem(TAB_KEY, name); } catch { /* 保存できない環境では毎回「参加者」から */ }
+      }
+      tabButtons.forEach((btn, i) => {
+        btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+        btn.addEventListener('keydown', ev => {
+          const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          ev.preventDefault();
+          const next = tabButtons[(i + step + tabButtons.length) % tabButtons.length];
+          selectTab(next.dataset.tab);
+          next.focus();
+        });
+      });
+      let savedTab = null;
+      try { savedTab = localStorage.getItem(TAB_KEY); } catch { /* 無視 */ }
+      if (tabButtons.some(btn => btn.dataset.tab === savedTab)) selectTab(savedTab);
 
       /* ---------- タイマー ---------- */
       const timerBtn = document.getElementById('timerToggle');

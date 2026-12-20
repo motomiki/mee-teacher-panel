@@ -1,5 +1,5 @@
 ﻿// main.js  (ESM)
-import { app, BrowserWindow, shell, dialog } from 'electron';
+import { app, BrowserWindow, shell, dialog, screen } from 'electron';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { v4 as uuidv4 } from 'uuid';
@@ -1806,8 +1806,13 @@ function pickNum(obj, keys, depth = 0, seen = new WeakSet()) {
 let quitConfirmed = false;
 
 function createWindow() {
+  // Minecraft の横に並べて使うので、画面の右端に縦長で開く
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(460, area.width);
   const win = new BrowserWindow({
-    width: 900, height: 680,
+    width, height: area.height,
+    x: area.x + area.width - width, y: area.y,
+    minWidth: 380, minHeight: 600,
     webPreferences: { sandbox: true }
   });
   const url = `http://127.0.0.1:${HTTP_PORT}/`;
